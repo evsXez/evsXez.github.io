@@ -83,7 +83,7 @@ footer{line-height:2.2}}
 <h2>The problem</h2>
 <p>A job search is several jobs at once. Openings are spread across hundreds of career pages, job boards, messengers and specialised channels, and most of them do not fit. Contacts, follow-ups, events and deadlines live somewhere else. I wanted a single system, with the reasoning behind every suggestion visible.</p>
 <h2>Human in the loop</h2>
-<p>CTS does the reading, sorting and paperwork. Every decision that leaves my computer is mine. I pick the openings. Every CV is assembled from blocks I have proofread, by rules agreed in advance, so the result is deterministic: no text in it that I have not seen. I review every filled form, and nothing is sent without my explicit go-ahead for that application. More in <a href="principles.html">Principles</a>.</p>
+<p>CTS does the reading, sorting and paperwork. Every decision that leaves my computer is mine. I pick the openings. Every CV is built only from facts I have confirmed, by rules agreed in advance: nothing invented, and if I could not do the job, I do not apply. I review every filled form, and nothing is sent without my explicit go-ahead for that application. More in <a href="principles.html">Principles</a>.</p>
 <p>In practice it looks like this: on the go, from my phone, I pick openings and start the applications. Agents prepare the CVs and fill in the forms while I am out. At home I review them all in one sitting, say what to change in the wording, and give the go-ahead; the agents make the changes and send. As little manual work as possible, and never without a person checking.</p>
 <h2>What it does</h2>
 <h3>Market monitoring</h3>
@@ -92,7 +92,7 @@ footer{line-height:2.2}}
 <ul><li>A rules engine tags each opening by role, location, pay, stack and company type, applies hard filters, and shows why it got its score.</li><li>An LLM fills in only the fields that rules could not settle.</li><li>A breakdown estimates from the posting how much of the role is hands-on code and how much is conversation, and with whom.</li><li>Decisions take one click: pick, defer with a reminder, or skip with a reason. Skip reasons become new rules after I review them.</li></ul>
 <figure><a href="img/2026-11-13_job-card.jpg"><img src="img/2026-11-13_job-card.jpg" alt="A job card: the agent could not find the original posting and asks for a link; below it, the breakdown of the role." loading="lazy"></a><figcaption>A job card. The breakdown is written in Russian in my own copy and was translated for this screenshot. Company names and links are pixelated.</figcaption></figure>
 <h3>Applications</h3>
-<ul><li>A CV builder assembles each CV from a library of proofread blocks by fixed rules, checks it with a linter and renders a text-based PDF.</li><li>An agent fills the application form in a browser tab and stops before sending. I review the forms in a batch, by voice or text, and the agent applies my changes and sends only after my explicit go-ahead.</li><li>An answer bank keeps consistent replies to common application questions.</li><li>A funnel from new opening to offer, with a timeline for each job, time in each stage and days to first reply.</li></ul>
+<ul><li>A CV builder assembles each CV from a library of proofread blocks by fixed rules, checks it with a linter and renders a text-based PDF. There is one base CV for each target role.</li><li>For each opening I choose, agents prepare a one-page CV and a short cover letter for that opening, and check every requirement in the posting against a fact I have confirmed. Several openings are prepared in parallel.</li><li>An agent fills the application form in a browser tab and stops before sending. I review the forms in a batch, by voice or text, and the agent applies my changes and sends only after my explicit go-ahead.</li><li>An answer bank keeps consistent replies to common application questions.</li><li>A funnel from new opening to offer, with a timeline for each job, time in each stage and days to first reply.</li></ul>
 <h3>Networking, companies and events</h3>
 <ul><li>People are a funnel of their own, from first contact to someone who would refer me. Every touch is logged and has a next step with a date.</li><li>A registry of the companies I watch, each with its open roles, people and hiring activity over time.</li><li>Meetups and conferences by week, from idea to registered to attended, with notes on who I met.</li></ul>
 <h3>Tasks and calendar</h3>
@@ -107,12 +107,15 @@ footer{line-height:2.2}}
 <tr><th>Integrations</th><td>Public ATS APIs, Gmail API, messenger channels</td></tr>
 <tr><th>PDF</th><td>Headless Chrome</td></tr>
 <tr><th>Remote access</th><td>Tailscale, from my phone and iPad, with no public address</td></tr>
-<tr><th>Quality</th><td>Over 600 automated tests with <code>unittest</code>, Git</td></tr>
+<tr><th>Quality</th><td>Over 750 automated tests with <code>unittest</code>, Git</td></tr>
 </table>
+<h3>How the AI parts are checked</h3>
+<p>Every place where a model makes a call has a test set of my own decisions and a measured result, not a guess.</p>
+<ul><li><b>Jev</b>, a small decision model, was calibrated on openings I labelled myself and checked against about 330 of my decisions. On held-out data it did not beat the rules, so it only orders the queue and never applies on its own.</li><li><b>Role segment</b> (which CV fits an opening) runs on Claude Haiku. On 30 disputed openings Haiku, Sonnet and Opus scored 23, 22 and 23 out of 30; the errors were shared, so the fix was a clearer rubric, not a bigger model, at about a tenth of a cent per opening.</li><li><b>Local models</b> (Qwen on Apple Silicon through MLX) were tested on the same cases: good enough to extract fields, but they invented experience when judging a CV, so they make no decisions in CTS.</li><li><b>CVs and cover letters</b> are checked by a test bench of real openings and several critic agents playing a recruiter, a hiring manager and a founder, plus a code check that every claim traces back to a confirmed fact.</li></ul>
 <div class="nums">
-<div><b>772</b><span>companies watched</span></div>
-<div><b>32,300</b><span>postings processed</span></div>
-<div><b>~42,000</b><span>lines of code</span></div>
+<div><b>928</b><span>companies watched</span></div>
+<div><b>39,000</b><span>postings processed</span></div>
+<div><b>~48,000</b><span>lines of code</span></div>
 <div><b>0</b><span>Python dependencies</span></div>
 </div>
 <h2>How I built it</h2>
@@ -120,6 +123,6 @@ footer{line-height:2.2}}
 <p>It runs only on my own computer. It has no other users and the code is private, because it holds my personal data.</p>
 <h2>Credits</h2>
 <p>Before writing my own, I studied <a href="https://github.com/career-ops-hq/career-ops">career-ops</a> by Santiago Fernández de Valderrama, an open-source job search system built on AI agents. It shaped several parts of CTS: how to read the public APIs of applicant tracking systems, the idea of an append-only status log, the rules against inventing facts in a CV, and how to treat LinkedIn. Then we went different ways. career-ops writes a long report on a few openings and talks you out of the rest. CTS scores thousands of openings cheaply, keeps my own constraints (money floor, work permit, location) as hard rules, and runs experiments on its own output.</p>
-<p class="meta">Figures as of 19 November 2026.</p>
+<p class="meta">Figures as of 2 December 2026.</p>
 <footer>Evgeny Varov · <a href="mailto:evsxez@gmail.com">evsxez@gmail.com</a> · <a href="https://github.com/evsXez">GitHub</a></footer>
 </main></body></html>
