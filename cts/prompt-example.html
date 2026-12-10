@@ -27,6 +27,30 @@
 </table>
 <p>Then the new version was rerun on the live queue (32 fresh postings) and spot-checked by hand.</p>
 
+<h2>How the structured output works here</h2>
+<p>The JSON shape is enforced by the API, not asked for in the prompt. CTS calls Claude Code headless with a JSON Schema:</p>
+<pre>claude -p --model &lt;sonnet&gt; --tools "" --output-format json \
+  --system-prompt "&lt;the rubric below, with a fresh nonce&gt;" \
+  --json-schema '&lt;schema&gt;' --max-budget-usd &lt;limit&gt; \
+  --no-session-persistence --strict-mcp-config --setting-sources ""</pre>
+<ul>
+<li><strong>No tools, no settings, no saved session:</strong> the model only reads the posting and answers. A posting cannot make it call anything.</li>
+<li><strong>The schema</strong> (<code>additionalProperties: false</code>, every field required) fixes the types and the allowed values: percentages are integers 0–100, <code>verdict</code> is one of <code>fit / maybe / no</code>, each blocker has a <code>code</code> from a fixed list (<code>location, years, stack, level, role, language, talk, money</code>) and a short <code>text</code>.</li>
+<li><strong>Field order is part of the design:</strong> the time split, who he talks to, pros, cons and questions come first, then the summary, blockers and the verdict last. A verdict written first tends to get argued for afterwards; written last, it follows from the reasoning.</li>
+<li>The answer comes back in a separate <code>structured_output</code> field of the CLI's JSON envelope, together with the cost of the call. If that field is ever empty, the parser falls back to the JSON in the text reply.</li>
+<li><strong>Validation after the model:</strong> the time and talk shares are normalised to 100% (with a note on the card when they were not), text fields are trimmed to fixed lengths, an unknown verdict is rejected as an error rather than guessed. Then deterministic rules run on top: a posting with only a few lines of text cannot get <em>fit</em> and loses guessed blockers, unless the title itself names an out-of-scope stack or the stated pay is below the floor.</li>
+</ul>
+<pre>{
+  "time_split":  [{"area": str, "pct": 0–100, "evidence": str}],
+  "code_pct": 0–100, "talk_pct": 0–100,
+  "talk_with":   [{"who": str, "pct": 0–100, "about": str}],
+  "pros": [str], "cons": [str], "money": str, "ask_on_call": [str],
+  "summary": str,
+  "blockers":    [{"code": "location|years|stack|level|role|language|talk|money", "text": str}],
+  "verdict": "fit|maybe|no",
+  "confidence": "high|medium|low"
+}</pre>
+
 <h2>The prompt</h2>
 <p class="muted">Shortened. The candidate profile, money figures and personal constraints are private and replaced with placeholders; the structure and the rules are as they run.</p>
 <pre>You break down one vacancy for the candidate: what the person in this role will
